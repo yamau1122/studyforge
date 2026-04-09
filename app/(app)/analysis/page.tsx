@@ -1,14 +1,18 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import ProgressChart from "./ProgressChart";
 import WeakPointActions from "./WeakPointActions";
 
-type WeakPointWithQual = Prisma.WeakPointGetPayload<{
-  include: { qualification: { select: { name: true; color: true } } };
-}>;
+interface WeakPointWithQual {
+  id: string;
+  topic: string;
+  description: string | null;
+  severity: number;
+  aiAdvice: string | null;
+  qualification: { name: string; color: string };
+}
 
 export default async function AnalysisPage() {
   const session = await auth();
