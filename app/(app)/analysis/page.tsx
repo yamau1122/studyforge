@@ -1,9 +1,14 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import ProgressChart from "./ProgressChart";
 import WeakPointActions from "./WeakPointActions";
+
+type WeakPointWithQual = Prisma.WeakPointGetPayload<{
+  include: { qualification: { select: { name: true; color: true } } };
+}>;
 
 export default async function AnalysisPage() {
   const session = await auth();
@@ -70,7 +75,7 @@ export default async function AnalysisPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {weakPoints.map((wp) => (
+            {weakPoints.map((wp: WeakPointWithQual) => (
               <div key={wp.id} className="border border-gray-100 rounded-xl p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
