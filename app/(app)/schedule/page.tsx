@@ -3,7 +3,14 @@
 import { useState, useEffect } from "react";
 import { format, startOfWeek, addDays } from "date-fns";
 import { ja } from "date-fns/locale";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, PlayCircle, CheckCircle, Circle, ExternalLink, Clock } from "lucide-react";
+
+function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h > 0) return `${h}h${m}m`;
+  return `${m}分`;
+}
 
 const DAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
 
@@ -16,11 +23,28 @@ interface Plan {
   qualification: { name: string; color: string };
 }
 
+interface CurriculumItem {
+  id: string;
+  weekNumber: number;
+  topic: string | null;
+  completed: boolean;
+  video: {
+    youtubeId: string;
+    title: string;
+    channelName: string | null;
+    durationSec: number;
+    thumbnailUrl: string | null;
+  };
+  qualification: { name: string; color: string };
+}
+
 export default function SchedulePage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [reasoning, setReasoning] = useState("");
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [curriculumItems, setCurriculumItems] = useState<CurriculumItem[]>([]);
+  const [completingId, setCompletingId] = useState<string | null>(null);
   const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
 
   async function loadPlans() {
@@ -45,7 +69,34 @@ export default function SchedulePage() {
     setGenerating(false);
   }
 
-  useEffect(() => { loadPlans(); }, []);
+  async function loadCurriculum() {
+    const res = await fetch("/api/qualifications");
+    if (!res.ok) return;
+    const quals = await res.json();
+    const allItems: CurriculumItem[] = [];
+    for (const qual of quals) {
+      const r = await fetch(`/api/curriculum/${qual.id}`);
+      if (!r.ok) continue;
+      const items = await r.json();
+      allItems.push(
+        ...items
+          .filter((i: any) => !i.completed)
+          .map((i: any) => ({ ...i, qualification: { name: qual.name, color: qual.color } }))
+      );
+    }
+    setCurriculumItems(allItems);
+  }
+
+  async function handleToggleComplete(item: CurriculumItem) {
+    setCompletingId(item.id);
+    const res = await fetch(`/api/curriculum/items/${item.id}`, { method: "PATCH" });
+    if (res.ok) {
+      setCurriculumItems((prev) => prev.filter((i) => i.id !== item.id));
+    }
+    setCompletingId(null);
+  }
+
+  useEffect(() => { loadPlans(); loadCurriculum(); }, []);
 
   return (
     <div className="p-6 max-w-4xl">
@@ -135,6 +186,62 @@ export default function SchedulePage() {
         <p className="text-center text-gray-400 mt-6 text-sm">
           スケジュールがありません。「AIで再生成」ボタンを押してください。
         </p>
+      )}
+
+      {/* 未視聴の動画リスト */}
+      {curriculumItems.length > 0 && (
+        <div className="mt-6 bg-white rounded-xl border border-gray-200">
+          <div className="p-4 border-b border-gray-100 flex items-center gap-2">
+            <PlayCircle className="w-4 h-4 text-red-500" />
+            <h3 className="font-semibold text-gray-900">未視聴の動画</h3>
+            <span className="text-xs text-gray-400 ml-auto">{curriculumItems.length}本</span>
+          </div>
+          <div className="divide-y divide-gray-50">
+            {curriculumItems.slice(0, 10).map((item) => (
+              <div key={item.id} className="flex items-center gap-3 p-3">
+                <div
+                  className="w-1.5 h-10 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: item.qualification.color }}
+                />
+                {item.video.thumbnailUrl && (
+                  <img
+                    src={item.video.thumbnailUrl}
+                    alt=""
+                    className="w-16 h-10 object-cover rounded flex-shrink-0"
+                  />
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">{item.video.title}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-xs text-gray-400">{item.qualification.name}</span>
+                    <span className="text-xs text-gray-300">·</span>
+                    <span className="text-xs text-gray-400 flex items-center gap-0.5">
+                      <Clock className="w-3 h-3" />
+                      {formatDuration(item.video.durationSec)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <a
+                    href={`https://www.youtube.com/watch?v=${item.video.youtubeId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                  <button
+                    onClick={() => handleToggleComplete(item)}
+                    disabled={completingId === item.id}
+                    className="p-1 text-gray-300 hover:text-green-500 transition-colors"
+                  >
+                    <Circle className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );

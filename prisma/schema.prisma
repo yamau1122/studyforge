@@ -79,6 +79,7 @@ model User {
   weeklyReviews  WeeklyReview[]
 }
 
+
 // =============================
 // 資格管理
 // =============================
@@ -106,6 +107,7 @@ model Qualification {
   studyPlans    StudyPlan[]
   weakPoints    WeakPoint[]
   chatMessages  ChatMessage[]
+  curriculumItems CurriculumItem[]
 
   @@index([userId, status])
   @@index([userId, examDate])
@@ -267,6 +269,44 @@ model UserBadge {
   badge Badge @relation(fields: [badgeId], references: [id])
 
   @@unique([userId, badgeId])
+}
+
+// =============================
+// YouTube動画・カリキュラム
+// =============================
+
+model Video {
+  id           String    @id @default(cuid())
+  youtubeId    String    @unique
+  title        String
+  description  String?   @db.Text
+  durationSec  Int       @default(0)
+  thumbnailUrl String?
+  channelName  String?
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  curriculumItems CurriculumItem[]
+}
+
+model CurriculumItem {
+  id              String    @id @default(cuid())
+  qualificationId String
+  videoId         String
+  order           Int       @default(0)
+  weekNumber      Int       @default(1)
+  topic           String?
+  aiReason        String?   @db.Text
+  completed       Boolean   @default(false)
+  completedAt     DateTime?
+  xpEarned        Int       @default(0)
+  createdAt       DateTime  @default(now())
+
+  qualification Qualification @relation(fields: [qualificationId], references: [id], onDelete: Cascade)
+  video         Video         @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([qualificationId, weekNumber])
+  @@index([qualificationId, completed])
 }
 
 // =============================

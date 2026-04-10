@@ -7,6 +7,7 @@ import { ja } from "date-fns/locale";
 import { Calendar, MessageSquare, BookOpen, AlertTriangle, Play } from "lucide-react";
 import StudySessionForm from "./StudySessionForm";
 import QualificationActions from "./QualificationActions";
+import CurriculumSection from "./CurriculumSection";
 
 export default async function QualificationDetailPage({
   params,
@@ -165,6 +166,11 @@ export default async function QualificationDetailPage({
           </div>
         </div>
       )}
+
+      {/* カリキュラム */}
+      <div className="mb-4">
+        <CurriculumSection qualificationId={id} qualificationName={qual.name} />
+      </div>
 
       {/* 学習記録フォーム */}
       <div className="bg-white rounded-xl border border-gray-200 p-4 mb-4">
