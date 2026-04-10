@@ -6,6 +6,7 @@ import { differenceInDays, format } from "date-fns";
 import { ja } from "date-fns/locale";
 import { Calendar, MessageSquare, BookOpen, AlertTriangle, Play } from "lucide-react";
 import StudySessionForm from "./StudySessionForm";
+import QualificationActions from "./QualificationActions";
 
 export default async function QualificationDetailPage({
   params,
@@ -58,7 +59,7 @@ export default async function QualificationDetailPage({
             {qual.category && <p className="text-sm text-gray-400">{qual.category}</p>}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Link
             href={`/chat?qualificationId=${id}`}
             className="flex items-center gap-1.5 border border-gray-200 text-gray-600 px-3 py-1.5 rounded-lg text-sm hover:bg-gray-50"
@@ -66,6 +67,7 @@ export default async function QualificationDetailPage({
             <MessageSquare className="w-4 h-4" />
             AIに質問
           </Link>
+          <QualificationActions qualificationId={id} currentStatus={qual.status} />
         </div>
       </div>
 

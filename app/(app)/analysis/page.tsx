@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import ProgressChart from "./ProgressChart";
 import WeakPointActions from "./WeakPointActions";
+import WeakPointItem from "./WeakPointItem";
 
 interface WeakPointWithQual {
   id: string;
@@ -80,41 +81,15 @@ export default async function AnalysisPage() {
         ) : (
           <div className="space-y-3">
             {weakPoints.map((wp: WeakPointWithQual) => (
-              <div key={wp.id} className="border border-gray-100 rounded-xl p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <div
-                        className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: wp.qualification.color }}
-                      />
-                      <span className="text-xs text-gray-400">{wp.qualification.name}</span>
-                    </div>
-                    <p className="text-sm font-medium text-gray-900">{wp.topic}</p>
-                    {wp.description && (
-                      <p className="text-xs text-gray-500 mt-0.5">{wp.description}</p>
-                    )}
-                  </div>
-                  <div className="flex-shrink-0">
-                    <div
-                      className="text-xs px-2 py-0.5 rounded-full"
-                      style={{
-                        backgroundColor:
-                          wp.severity > 0.7 ? "#fee2e2" : wp.severity > 0.4 ? "#fef3c7" : "#f0fdf4",
-                        color:
-                          wp.severity > 0.7 ? "#991b1b" : wp.severity > 0.4 ? "#92400e" : "#166534",
-                      }}
-                    >
-                      深刻度 {Math.round(wp.severity * 100)}%
-                    </div>
-                  </div>
-                </div>
-                {wp.aiAdvice && (
-                  <div className="mt-2 p-2 bg-blue-50 rounded-lg">
-                    <p className="text-xs text-blue-800">{wp.aiAdvice}</p>
-                  </div>
-                )}
-              </div>
+              <WeakPointItem
+                key={wp.id}
+                id={wp.id}
+                topic={wp.topic}
+                description={wp.description}
+                severity={wp.severity}
+                aiAdvice={wp.aiAdvice}
+                qualification={wp.qualification}
+              />
             ))}
           </div>
         )}
