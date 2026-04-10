@@ -1,3 +1,5 @@
+import { config } from "dotenv";
+config();
 import { PrismaClient, BadgeRarity } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
