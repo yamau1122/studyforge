@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth, signOut } from "@/lib/auth";
 import Link from "next/link";
-import { BookOpen, LayoutDashboard, Calendar, MessageSquare, Trophy, BarChart2, Settings } from "lucide-react";
+import { BookOpen, LayoutDashboard, Calendar, MessageSquare, Trophy, BarChart2, Settings, LogOut } from "lucide-react";
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "ダッシュボード" },
@@ -51,6 +51,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <p className="text-xs font-medium text-gray-900 truncate">{session.user?.name}</p>
               <p className="text-xs text-gray-500 truncate">{session.user?.email}</p>
             </div>
+            <form action={async () => {
+              "use server";
+              await signOut({ redirectTo: "/login" });
+            }}>
+              <button type="submit" className="p-1.5 text-gray-400 hover:text-gray-700 transition-colors" title="ログアウト">
+                <LogOut className="w-4 h-4" />
+              </button>
+            </form>
           </div>
         </div>
       </aside>
