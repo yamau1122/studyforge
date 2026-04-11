@@ -10,8 +10,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   trustHost: true,
   adapter: PrismaAdapter(prisma),
   providers: [
-    // NextAuth v5 auto-reads AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET by convention
-    Google(),
+    Google({
+      clientId: process.env["AUTH_GOOGLE_ID"],
+      clientSecret: process.env["AUTH_GOOGLE_SECRET"],
+    }),
   ],
   pages: {
     signIn: "/login",
