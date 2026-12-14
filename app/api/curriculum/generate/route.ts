@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import Anthropic from "@anthropic-ai/sdk";
+import { parseAiJson } from "@/lib/ai-json";
 import {
   searchYouTubeVideos,
   getPlaylistVideos,
@@ -26,50 +27,56 @@ export async function POST(req: NextRequest) {
   if (!qual) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   let videos: YouTubeVideo[] = [];
+  try {
 
-  if (playlistUrl) {
-    // プレイリストから取得
-    videos = await getPlaylistVideos(playlistUrl);
-  } else if (videoUrl) {
-    // 単体動画
-    const v = await getSingleVideo(videoUrl);
-    if (v) videos = [v];
-  } else if (goal) {
-    // AIが検索クエリを生成して動画を検索
-    const queryMsg = await client.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 512,
-      system: "あなたは学習コンテンツの検索専門家です。学習目標に対して最適なYouTube検索クエリを3つ生成してください。JSONのみ返してください。",
-      messages: [{
-        role: "user",
-        content: `学習目標: "${goal}"\n\n出力形式: {"queries":["クエリ1","クエリ2","クエリ3"]}`,
-      }],
-    });
+    if (playlistUrl) {
+      // プレイリストから取得
+      videos = await getPlaylistVideos(playlistUrl);
+    } else if (videoUrl) {
+      // 単体動画
+      const v = await getSingleVideo(videoUrl);
+      if (v) videos = [v];
+    } else if (goal) {
+      // AIが検索クエリを生成して動画を検索
+      const queryMsg = await client.messages.create({
+        model: "claude-sonnet-4-6",
+        max_tokens: 512,
+        system: "あなたは学習コンテンツの検索専門家です。学習目標に対して最適なYouTube検索クエリを3つ生成してください。JSONのみ返してください。",
+        messages: [{
+          role: "user",
+          content: `学習目標: "${goal}"\n\n出力形式: {"queries":["クエリ1","クエリ2","クエリ3"]}`,
+        }],
+      });
 
-    const queryText = queryMsg.content[0].type === "text" ? queryMsg.content[0].text : "";
-    let queries: string[] = [goal];
-    try {
-      const parsed = JSON.parse(queryText);
-      queries = parsed.queries ?? [goal];
-    } catch {}
+      const queryText = queryMsg.content[0].type === "text" ? queryMsg.content[0].text : "";
+      let queries: string[] = [goal];
+      try {
+        const parsed = parseAiJson<{ queries?: string[] }>(queryText);
+        queries = parsed.queries ?? [goal];
+      } catch {}
 
-    // 各クエリで検索（重複除去）
-    const seenIds = new Set<string>();
-    for (const query of queries.slice(0, 3)) {
-      const results = await searchYouTubeVideos(query, 6);
-      for (const v of results) {
-        if (!seenIds.has(v.youtubeId)) {
-          seenIds.add(v.youtubeId);
-          videos.push(v);
+      // 各クエリで検索（重複除去）
+      const seenIds = new Set<string>();
+      for (const query of queries.slice(0, 3)) {
+        const results = await searchYouTubeVideos(query, 6);
+        for (const v of results) {
+          if (!seenIds.has(v.youtubeId)) {
+            seenIds.add(v.youtubeId);
+            videos.push(v);
+          }
         }
       }
+    } else {
+      return NextResponse.json({ error: "goal, playlistUrl, or videoUrl required" }, { status: 400 });
     }
-  } else {
-    return NextResponse.json({ error: "goal, playlistUrl, or videoUrl required" }, { status: 400 });
+  } catch (e) {
+    console.error("[curriculum] video fetch failed:", e);
+    return NextResponse.json({ error: "動画の取得に失敗しました。時間をおいてもう一度お試しください。" }, { status: 502 });
   }
 
   if (videos.length === 0) {
-    return NextResponse.json({ error: "No videos found" }, { status: 404 });
+    console.error("[curriculum] no videos found", { goal, playlistUrl, videoUrl });
+    return NextResponse.json({ error: "動画が見つかりませんでした。目標の書き方を変えるか、URLを確認してください。" }, { status: 404 });
   }
 
   // 動画をDBに保存（upsert）
@@ -137,9 +144,10 @@ ${JSON.stringify(videoContext, null, 2)}
   const currText = curriculumMsg.content[0].type === "text" ? curriculumMsg.content[0].text : "";
   let parsed: { items: any[]; overview: string };
   try {
-    parsed = JSON.parse(currText);
-  } catch {
-    return NextResponse.json({ error: "AI response parse failed" }, { status: 500 });
+    parsed = parseAiJson(currText);
+  } catch (e) {
+    console.error("[curriculum] AI response parse failed:", e, currText.slice(0, 500));
+    return NextResponse.json({ error: "AIの応答を読み取れませんでした。もう一度お試しください。" }, { status: 500 });
   }
 
   // 既存カリキュラムアイテムを無効化せず、新しいものを追加

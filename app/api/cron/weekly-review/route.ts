@@ -1,3 +1,4 @@
+import { parseAiJson } from "@/lib/ai-json";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import Anthropic from "@anthropic-ai/sdk";
@@ -90,7 +91,7 @@ export async function GET(req: NextRequest) {
     const responseText = message.content[0].type === "text" ? message.content[0].text : "";
     let parsed: { summary: string; topInsights: string[]; nextWeekSuggestions: string[] };
     try {
-      parsed = JSON.parse(responseText);
+      parsed = parseAiJson(responseText);
     } catch {
       continue;
     }

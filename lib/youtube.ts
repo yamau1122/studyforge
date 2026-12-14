@@ -1,5 +1,20 @@
 const YOUTUBE_API_BASE = "https://www.googleapis.com/youtube/v3";
 
+// YouTube APIのエラー（キー未設定・無効、クォータ超過など）を握りつぶさずログに残す
+async function youtubeGet(url: string): Promise<any> {
+  if (!process.env.YOUTUBE_API_KEY) {
+    throw new Error("YOUTUBE_API_KEY is not set");
+  }
+  const res = await fetch(url);
+  const data = await res.json();
+  if (!res.ok || data.error) {
+    const reason = data.error?.errors?.[0]?.reason ?? res.status;
+    console.error("[youtube] API error:", reason, data.error?.message);
+    throw new Error(`YouTube API error: ${reason}`);
+  }
+  return data;
+}
+
 export interface YouTubeVideo {
   youtubeId: string;
   title: string;
@@ -34,10 +49,9 @@ function extractVideoId(url: string): string | null {
 async function fetchVideoDetails(videoIds: string[]): Promise<YouTubeVideo[]> {
   if (videoIds.length === 0) return [];
   const apiKey = process.env.YOUTUBE_API_KEY;
-  const res = await fetch(
+  const data = await youtubeGet(
     `${YOUTUBE_API_BASE}/videos?part=snippet,contentDetails&id=${videoIds.join(",")}&key=${apiKey}`
   );
-  const data = await res.json();
   if (!data.items) return [];
   return data.items.map((item: any) => ({
     youtubeId: item.id,
@@ -52,10 +66,9 @@ async function fetchVideoDetails(videoIds: string[]): Promise<YouTubeVideo[]> {
 
 export async function searchYouTubeVideos(query: string, maxResults = 8): Promise<YouTubeVideo[]> {
   const apiKey = process.env.YOUTUBE_API_KEY;
-  const res = await fetch(
+  const data = await youtubeGet(
     `${YOUTUBE_API_BASE}/search?part=snippet&q=${encodeURIComponent(query)}&type=video&maxResults=${maxResults}&key=${apiKey}`
   );
-  const data = await res.json();
   if (!data.items) return [];
   const ids = data.items.map((item: any) => item.id.videoId);
   return fetchVideoDetails(ids);
@@ -70,10 +83,9 @@ export async function getPlaylistVideos(playlistUrl: string): Promise<YouTubeVid
   let pageToken = "";
 
   do {
-    const res = await fetch(
+    const data = await youtubeGet(
       `${YOUTUBE_API_BASE}/playlistItems?part=contentDetails&playlistId=${playlistId}&maxResults=50${pageToken ? `&pageToken=${pageToken}` : ""}&key=${apiKey}`
     );
-    const data = await res.json();
     if (!data.items) break;
     videoIds.push(...data.items.map((item: any) => item.contentDetails.videoId));
     pageToken = data.nextPageToken ?? "";

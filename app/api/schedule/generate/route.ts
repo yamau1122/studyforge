@@ -1,3 +1,4 @@
+import { parseAiJson } from "@/lib/ai-json";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -78,7 +79,7 @@ dayOfWeekは0=月曜〜6=日曜。利用可能な日(availability=1)のみスケ
   const responseText = message.content[0].type === "text" ? message.content[0].text : "";
   let parsed: { allocations: any[]; reasoning: string };
   try {
-    parsed = JSON.parse(responseText);
+    parsed = parseAiJson(responseText);
   } catch {
     return NextResponse.json({ error: "AI response parse failed" }, { status: 500 });
   }

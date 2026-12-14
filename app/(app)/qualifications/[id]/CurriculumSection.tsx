@@ -41,6 +41,7 @@ export default function CurriculumSection({ qualificationId, qualificationName }
   const [items, setItems] = useState<CurriculumItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
   const [addMode, setAddMode] = useState<AddMode>(null);
   const [input, setInput] = useState("");
   const [overview, setOverview] = useState("");
@@ -60,6 +61,7 @@ export default function CurriculumSection({ qualificationId, qualificationName }
   async function handleGenerate() {
     if (!input.trim()) return;
     setGenerating(true);
+    setGenerateError(null);
 
     const body: Record<string, string> = { qualificationId };
     if (addMode === "goal") body.goal = input;
@@ -81,9 +83,12 @@ export default function CurriculumSection({ qualificationId, qualificationName }
       });
       if (data.overview) setOverview(data.overview);
       setExpandedWeeks(new Set([1, 2, 3, 4]));
+      setInput("");
+      setAddMode(null);
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setGenerateError(data.error ?? "カリキュラムの作成に失敗しました。");
     }
-    setInput("");
-    setAddMode(null);
     setGenerating(false);
   }
 
@@ -197,6 +202,9 @@ export default function CurriculumSection({ qualificationId, qualificationName }
             <p className="text-xs text-gray-400 mt-2">
               AIが関連するYouTube動画を検索してカリキュラムを作成します
             </p>
+          )}
+          {generateError && (
+            <p className="text-sm text-red-600 mt-2">{generateError}</p>
           )}
         </div>
       )}
