@@ -7,8 +7,9 @@ const client = new Anthropic();
 
 // Vercel Cron からのリクエストを認証
 function verifyCronSecret(req: NextRequest) {
-  const secret = req.headers.get("authorization")?.replace("Bearer ", "");
-  return secret === process.env.CRON_SECRET;
+  const expected = process.env.CRON_SECRET;
+  if (!expected) return false;
+  return req.headers.get("authorization") === `Bearer ${expected}`;
 }
 
 export async function GET(req: NextRequest) {
